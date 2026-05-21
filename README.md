@@ -1,36 +1,110 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Zape Ecomm — Link-in-Bio
 
-## Getting Started
+Página **link-in-bio** da Zape Ecomm: um hub curado de ofertas e produtos (Consultoria Ultra, Programa de Aceleração, Zape ADS, Otimify, Protocolo ROAS, Análise de Conta) com **painel administrativo** próprio para gerenciar os cards — sem depender de Linktree ou ferramentas de terceiros.
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Stack
+
+- **Next.js 15.5.18** (App Router, Server Actions, Turbopack)
+- **React 19.1.0**
+- **Tailwind CSS v4**
+- **TypeScript 5**
+- Armazenamento **file-based** (JSON) — sem banco de dados
+
+---
+
+## Estrutura
+
+```
+link-in-bio/
+├── app/
+│   ├── page.tsx              # Página pública do link-in-bio
+│   ├── pack-shopee-pro/      # Rota de produto (Pack Shopee Pro)
+│   ├── admin/                # Painel administrativo (protegido)
+│   │   ├── page.tsx          # Dashboard — listar / reordenar / excluir
+│   │   ├── new/              # Criar novo card
+│   │   ├── edit/[id]/        # Editar card
+│   │   ├── login/            # Login do admin
+│   │   └── actions.ts        # Server Actions do CRUD
+│   ├── layout.tsx
+│   └── globals.css
+├── components/               # AdminShell, Logo, ProductCard, ProductForm
+├── lib/
+│   ├── auth.ts               # Sessão por cookie (SESSION_COOKIE, verifyToken)
+│   ├── storage.ts            # CRUD file-based sobre data/products.json
+│   └── types.ts              # Tipos Product / ProductInput
+├── data/products.json        # Dados dos cards (gerado a partir do SEED — gitignored)
+├── public/                   # Banners e logo
+├── middleware.ts             # Protege /admin/* e /api/admin/*
+└── .env.example              # Modelo das variáveis de ambiente
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Como rodar localmente
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 1. Pré-requisitos
+- Node.js 18+
 
-## Learn More
+### 2. Variáveis de ambiente
+Copie o modelo e preencha:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+cp .env.example .env.local
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Variável | Descrição |
+|----------|-----------|
+| `ADMIN_PASSWORD` | Senha de acesso ao painel `/admin` |
+| `SESSION_SECRET` | Segredo para assinar a sessão — gere com `openssl rand -hex 32` |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 3. Instalar e rodar
 
-## Deploy on Vercel
+```bash
+npm install
+npm run dev
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Acesse [http://localhost:3000](http://localhost:3000).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+
+## Painel administrativo
+
+- **Rota:** `/admin` (protegida por `middleware.ts` — redireciona para `/admin/login`)
+- **Login:** senha definida em `ADMIN_PASSWORD`
+- **O que faz:** criar, editar, reordenar e excluir os cards do link-in-bio
+
+Cada card tem: `title`, `description`, `ctaLabel`, `href`, `badge` (opcional), `accent` (gradiente Tailwind), `glyph`, `image` e `order`.
+
+---
+
+## Dados & armazenamento
+
+Os cards ficam em `data/products.json`, manipulado por `lib/storage.ts`. Na primeira execução, se o arquivo não existir, ele é criado a partir de um **SEED** embutido em `storage.ts`.
+
+> ⚠️ A pasta `data/` é **gitignored** (`admin storage local-only`). Edições feitas pelo painel **não vão para o repositório** — quem clonar o projeto começa do SEED.
+
+---
+
+## Scripts
+
+| Comando | Ação |
+|---------|------|
+| `npm run dev` | Servidor de desenvolvimento (Turbopack) |
+| `npm run build` | Build de produção |
+| `npm run start` | Servir o build |
+| `npm run lint` | ESLint |
+
+---
+
+## Deploy
+
+Pode ser publicado na [Vercel](https://vercel.com) (defina `ADMIN_PASSWORD` e `SESSION_SECRET` nas Environment Variables do projeto).
+
+> ⚠️ **Limitação importante:** o armazenamento é **file-based** (`fs` gravando em `data/products.json`). Em hospedagem **serverless** (Vercel) o filesystem é efêmero/somente-leitura — o painel admin **não persiste alterações** em produção. Para edição persistente em produção, migrar `lib/storage.ts` para um banco real (ex: Vercel KV, Postgres, Supabase).
+
+---
+
+*Projeto interno Zape Ecomm.*
